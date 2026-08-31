@@ -1,0 +1,62 @@
+﻿integer CHANNEL = 1234;
+string API_URL = "https://your-racing-api.example.com/api/racing-stats";
+string CHECKPOINT_ID = "CP_01"; //Ganti sesuai urutan
+
+integer is_racing = FALSE;
+string current_session = "";
+key last_vehicle_uuid = NULL_KEY;
+integer last_time = 0;
+
+default {
+    state_entry() {
+        llVolumeDetect(TRUE);
+        llListen(CHANNEL, "", NULL_KEY, "");
+    }
+
+    listen(integer channel, string name, key id, string message) {
+        list parsed_msg = llParseString2List(message, ["|"], []);
+        string command = llList2String(parsed_msg, 0);
+
+        if (command == "START") {
+            is_racing = TRUE;
+            current_session = llList2String(parsed_msg, 1);
+        } else if (command == "STOP" || command == "RESET") {
+            is_racing = FALSE;
+            current_session = "";
+            llSetColor(<1.0, 1.0, 0.0>, ALL_SIDES);
+        }
+    }
+
+    collision_start(integer total_number) {
+        if (!is_racing) return;
+
+        key colKey = llDetectedKey(0);
+
+        // Filter Avatar
+        if (llGetAgentSize(colKey) != ZERO_VECTOR) {
+            return; 
+        }
+
+        integer current_time = llGetUnixTime();
+
+        // Jeda Interval Waktu
+        if (colKey == last_vehicle_uuid && (current_time - last_time) < 3) return;
+
+        last_vehicle_uuid = colKey;
+        last_time = current_time;
+
+        // Efek lantai jadi hijau
+        llSetColor(<0.0, 1.0, 0.0>, ALL_SIDES);
+        llSetTimerEvent(1.0); 
+
+        string vehicle_name = llDetectedName(0);
+        string json_payload = "{\"uuid\":\"" + (string)colKey + "\", \"avatar_name\":\"" + vehicle_name + "\", \"checkpoint_id\":\"" + CHECKPOINT_ID + "\", \"session_id\":\"" + current_session + "\"}";
+        
+        llHTTPRequest(API_URL, [HTTP_METHOD, "POST", HTTP_MIMETYPE, "application/json"], json_payload);
+    }
+
+    timer() {
+        llSetColor(<1.0, 1.0, 0.0>, ALL_SIDES);
+        llSetTimerEvent(0.0);
+    }
+}

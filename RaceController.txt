@@ -1,0 +1,42 @@
+integer CHANNEL = 1234;
+integer DIALOG_CHANNEL = 5678;
+
+// Masukkan nama lengkap avatar yang diberikan izin akses
+list allowed_avatars = ["Tisee Tisee", "Nai Nai"]; 
+
+default {
+    state_entry() {
+        llSetObjectName("RacegameController");
+        llListen(DIALOG_CHANNEL, "", NULL_KEY, "");
+        llSetText("RaceGame Controller", <1.0, 1.0, 1.0>, 1.0);
+    }
+
+    touch_start(integer total_number) {
+        string toucher_name = llDetectedName(0);
+        key toucher_key = llDetectedKey(0);
+
+        if (llListFindList(allowed_avatars, [toucher_name]) != -1) {
+            llDialog(toucher_key, "Silakan pilih instruksi untuk sesi balapan:", ["Start", "Stop", "Reset"], DIALOG_CHANNEL);
+        } else {
+            llRegionSayTo(toucher_key, 0, "Mohon maaf, akses ditolak. Anda tidak memiliki izin.");
+        }
+    }
+
+    listen(integer channel, string name, key id, string message) {
+        if (channel == DIALOG_CHANNEL) {
+            if (llListFindList(allowed_avatars, [name]) != -1) {
+                if (message == "Start") {
+                    string session_id = "SESSION_" + (string)llGetUnixTime();
+                    llRegionSay(CHANNEL, "PREPARE|" + session_id);
+                    llRegionSayTo(id, 0, "RACE START");
+                } else if (message == "Stop") {
+                    llRegionSay(CHANNEL, "STOP");
+                    llRegionSayTo(id, 0, "RACE STOP");
+                } else if (message == "Reset") {
+                    llRegionSay(CHANNEL, "RESET");
+                    llRegionSayTo(id, 0, "Data leaderboard berhasil dikosongkan.");
+                }
+            }
+        }
+    }
+}

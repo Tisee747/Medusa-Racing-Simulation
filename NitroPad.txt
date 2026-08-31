@@ -1,0 +1,22 @@
+// Boost Pad
+
+default {
+    state_entry() {
+        llVolumeDetect(TRUE);
+    }
+
+    collision_start(integer total_number) {
+        if (llDetectedType(0) & AGENT) {
+            return;
+        }
+
+        key vehicle_key = llDetectedKey(0);
+        float vehicle_mass = llGetObjectMass(vehicle_key);
+        
+        vector forward_direction = llRot2Fwd(llDetectedRot(0));
+        
+        vector push_impulse = forward_direction * vehicle_mass * 20.0;
+        
+        llPushObject(vehicle_key, push_impulse, ZERO_VECTOR, FALSE);
+    }
+}

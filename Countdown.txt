@@ -1,0 +1,80 @@
+// --- KONFIGURASI LINK NUMBER ---
+integer LINK_RED = 4;
+integer LINK_YELLOW = 3;
+integer LINK_GREEN = 2;
+
+integer CHANNEL = 1234; 
+string current_session = "";
+integer countdown_step = 0;
+
+reset_lights() {
+    llSetLinkPrimitiveParamsFast(LINK_RED, [PRIM_GLOW, ALL_SIDES, 0.0, PRIM_COLOR, ALL_SIDES, <0.2, 0.0, 0.0>, 1.0]);
+    llSetLinkPrimitiveParamsFast(LINK_YELLOW, [PRIM_GLOW, ALL_SIDES, 0.0, PRIM_COLOR, ALL_SIDES, <0.2, 0.2, 0.0>, 1.0]);
+    llSetLinkPrimitiveParamsFast(LINK_GREEN, [PRIM_GLOW, ALL_SIDES, 0.0, PRIM_COLOR, ALL_SIDES, <0.0, 0.2, 0.0>, 1.0]);
+}
+
+default {
+    state_entry() {
+        llListen(CHANNEL, "", NULL_KEY, "");
+        reset_lights();
+    }
+
+    listen(integer channel, string name, key id, string message) {
+        list parsed_msg = llParseString2List(message, ["|"], []);
+        string command = llList2String(parsed_msg, 0);
+
+        if (command == "PREPARE") {
+            current_session = llList2String(parsed_msg, 1);
+            
+            // Audio
+            llPlaySound("mario_kart", 1.0); 
+            
+            reset_lights();
+            
+            //Beep Pertama (Lampu Merah)
+            llSetLinkPrimitiveParamsFast(LINK_RED, [PRIM_GLOW, ALL_SIDES, 0.5, PRIM_COLOR, ALL_SIDES, <1.0, 0.0, 0.0>, 1.0]);
+            
+            countdown_step = 3; 
+            llSetTimerEvent(1.0); // Timer berjalan mengikuti ketukan detik lagu
+        }
+        else if (command == "STOP" || command == "RESET") {
+            reset_lights();
+            llSetTimerEvent(0.0);
+            countdown_step = 0;
+        }
+    }
+
+    timer() {
+        if (countdown_step == 3) {
+            reset_lights();
+            
+            //Beep Kedua (Lampu Kuning)
+            llSetLinkPrimitiveParamsFast(LINK_YELLOW, [PRIM_GLOW, ALL_SIDES, 0.5, PRIM_COLOR, ALL_SIDES, <1.0, 1.0, 0.0>, 1.0]);
+            
+            countdown_step = 2;
+        }
+        else if (countdown_step == 2) {
+            reset_lights();
+            
+            //Beep Ketiga (Lampu Merah & Kuning nyala bareng)
+            llSetLinkPrimitiveParamsFast(LINK_RED, [PRIM_GLOW, ALL_SIDES, 0.5, PRIM_COLOR, ALL_SIDES, <1.0, 0.0, 0.0>, 1.0]);
+            llSetLinkPrimitiveParamsFast(LINK_YELLOW, [PRIM_GLOW, ALL_SIDES, 0.5, PRIM_COLOR, ALL_SIDES, <1.0, 1.0, 0.0>, 1.0]);
+            
+            countdown_step = 1;
+        }
+        else if (countdown_step == 1) {
+            reset_lights();
+            
+            //BEEEEEP! (Lampu Hijau & start)
+            llSetLinkPrimitiveParamsFast(LINK_GREEN, [PRIM_GLOW, ALL_SIDES, 0.5, PRIM_COLOR, ALL_SIDES, <0.0, 1.0, 0.0>, 1.0]);
+            
+            llRegionSay(CHANNEL, "START|" + current_session);
+            countdown_step = 0;
+        }
+        else if (countdown_step == 0) {
+            // Matikan lampu hijau setelah 2 detik
+            reset_lights();
+            llSetTimerEvent(0.0);
+        }
+    }
+}

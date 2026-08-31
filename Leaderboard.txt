@@ -1,0 +1,62 @@
+﻿integer CHANNEL = 1234;
+string API_URL = "https://your-racing-api.example.com/api/leaderboard/";
+string current_session = "";
+
+default {
+    state_entry() {
+        llListen(CHANNEL, "", NULL_KEY, "");
+        llSetText("LEADERBOARD KOSONG", <1.0, 1.0, 1.0>, 1.0);
+    }
+
+    listen(integer channel, string name, key id, string message) {
+        list parsed_msg = llParseString2List(message, ["|"], []);
+        string command = llList2String(parsed_msg, 0);
+
+        if (command == "START") {
+            current_session = llList2String(parsed_msg, 1);
+            llSetTimerEvent(3.0); 
+        } else if (command == "STOP") {
+            llSetTimerEvent(0.0); 
+        } else if (command == "RESET") {
+            llSetTimerEvent(0.0);
+            current_session = "";
+            llSetText("LEADERBOARD KOSONG", <1.0, 1.0, 1.0>, 1.0);
+        }
+    }
+
+    timer() {
+        if (current_session != "") {
+            llHTTPRequest(API_URL + current_session, [HTTP_METHOD, "GET"], "");
+        }
+    }
+
+    http_response(key request_id, integer status, list metadata, string body) {
+        if (status == 200) {
+            
+            if (llJsonValueType(body, ["data"]) == JSON_OBJECT) {
+                string board_text = "--- LEADERBOARD SESI INI ---\n";
+                integer i = 0;
+                
+                while (llJsonValueType(body, ["data", (string)i]) == JSON_OBJECT) {
+                    string rank = llJsonGetValue(body, ["data", (string)i, "rank"]);
+                    string nama = llJsonGetValue(body, ["data", (string)i, "nama"]);
+                    string lap = llJsonGetValue(body, ["data", (string)i, "lap"]); 
+                    string cp = llJsonGetValue(body, ["data", (string)i, "cp"]);
+                    string waktu = llJsonGetValue(body, ["data", (string)i, "waktu"]);
+                    
+                    board_text += rank + ". " + nama + " [" + lap + " | " + cp + "] - " + waktu + "\n";
+                    i++;
+                }
+                
+                if (i > 0) {
+                    llSetText(board_text, <1.0, 1.0, 1.0>, 1.0);
+                } else {
+                    llSetText("--- BELUM ADA DATA ---", <1.0, 1.0, 1.0>, 1.0);
+                }
+                
+            } else {
+                llSetText("--- BELUM ADA DATA ---", <1.0, 1.0, 1.0>, 1.0);
+            }
+        }
+    }
+}

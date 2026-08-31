@@ -1,0 +1,31 @@
+﻿string API_URL = "https://your-racing-api.example.com/api/register-vehicle";
+integer is_occupied = FALSE;
+key last_driver = NULL_KEY;
+
+default {
+    state_entry() {
+        llSitTarget(<0.0, 0.0, 0.5>, ZERO_ROTATION);
+    }
+
+    changed(integer change) {
+        if (change & CHANGED_LINK) {
+            key current_sitter = llAvatarOnSitTarget();
+            
+            if (current_sitter != NULL_KEY && is_occupied == FALSE) {
+                is_occupied = TRUE;
+                last_driver = current_sitter;
+                
+                string driver_name = llKey2Name(current_sitter);
+                string vehicle_name = llGetObjectName();
+                
+                string json_payload = "{\"uuid\":\"" + (string)current_sitter + "\", \"avatar_name\":\"" + driver_name + "\", \"vehicle_name\":\"" + vehicle_name + "\"}";
+                
+                llHTTPRequest(API_URL, [HTTP_METHOD, "POST", HTTP_MIMETYPE, "application/json"], json_payload);
+            } 
+            else if (current_sitter == NULL_KEY && is_occupied == TRUE) {
+                is_occupied = FALSE;
+                last_driver = NULL_KEY;
+            }
+        }
+    }
+}
